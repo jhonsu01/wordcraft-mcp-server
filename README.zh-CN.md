@@ -44,7 +44,7 @@
 | --- | --- |
 | **WordCraft 引擎**（`wordcraft-cli mcp`） | WordCraft 自己的引擎：排版、样式、列表、表格、域、引用、审阅、邮件以及 DOCX / PDF / ODT / RTF / HTML / Markdown / LaTeX 写出器。每个任务都以全新的**无界面**方式启动，绝不会碰到 WordCraft 应用或已打开的文档。 |
 | **MCP 服务器**（Node.js） | 11 个高层工具。根据简单的块列表（标题、段落、列表、表格、图片、目录、脚注）构建文档，在块之间把光标放在正确位置，并提前检查每个输出：WordCraft 本身会静默覆盖已有文件。 |
-| **实时应用**（可选） | `open_in_wordcraft control=true` 以仅限本机的控制通道（端口 7985）启动应用，`run_wordcraft_commands live=true` 对其进行操作。用完请关闭应用。 |
+| **实时应用**（可选） | `open_in_wordcraft control=true` 以仅限本机的控制通道（端口 7985）启动应用，`run_wordcraft_commands live=true` 对其进行操作。用完请关闭应用。 **WordCraft 0.20 及更高版本暂时关闭了代理对应用的控制**（storytold/wordcraft#3695）：此时 `live=true` 会说明这一点，由无界面工具完成工作。 |
 
 ## 工具
 
@@ -98,7 +98,7 @@
 
 ## 要求
 
-- 带 `wordcraft-cli` 的 **WordCraft**（已用 **0.6.1** 测试）；见[平台](#平台)
+- 带 `wordcraft-cli` 的 **WordCraft**（已用 **0.20.1** 测试）；见[平台](#平台)
 - Node.js ≥ 20（通过 `.mcpb` 安装时由 Claude Desktop 自带）
 
 ## 安装
@@ -177,7 +177,7 @@ npm run pack:codex  # Codex / DeepSeek Harness 插件 zip
 在 Docker 中测试 Linux（先解压 `wordcraft-<版本>-linux-x86_64.tar.gz`）：
 
 ```bash
-docker run --rm -v "$PWD:/work:ro" -v "/path/to/wordcraft-0.6.1-linux-x86_64:/opt/wordcraft:ro" -e WORDCRAFT_DIR=/opt/wordcraft -w /work node:22-bookworm bash -c "apt-get update && apt-get install -y libxkbcommon0 libvulkan1 libegl1 mesa-vulkan-drivers libasound2 fontconfig && node scripts/e2e.mjs"
+docker run --rm -v "$PWD:/work:ro" -v "/path/to/wordcraft-0.20.1-linux-x86_64:/opt/wordcraft:ro" -e WORDCRAFT_DIR=/opt/wordcraft -w /work node:22-bookworm bash -c "apt-get update && apt-get install -y libxkbcommon0 libvulkan1 libegl1 mesa-vulkan-drivers libasound2 fontconfig && node scripts/e2e.mjs"
 ```
 
 ## 许可证

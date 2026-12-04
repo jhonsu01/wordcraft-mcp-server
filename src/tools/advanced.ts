@@ -81,7 +81,7 @@ export function registerAdvancedTools(server: McpServer): void {
     {
       title: 'List commands, styles, templates, formats',
       description:
-        'What WordCraft can do: commands (615 engine commands with parameters and ribbon location, for run_wordcraft_commands), styles ' +
+        'What WordCraft can do: commands (670+ engine commands with parameters and ribbon location, for run_wordcraft_commands), styles ' +
         '(paragraph, character and table styles of a new document or of input_path), templates (new document templates), formats (open ' +
         'and save).',
       inputSchema: {
@@ -123,11 +123,11 @@ export function registerAdvancedTools(server: McpServer): void {
     {
       title: 'Run WordCraft engine commands',
       description:
-        'Advanced: run any of WordCraft\'s 615 engine commands in order (text.*, format.*, para.*, styles.*, table.*, insert.*, layout.*, ' +
+        'Advanced: run any of WordCraft\'s 670+ engine commands in order (text.*, format.*, para.*, styles.*, table.*, insert.*, layout.*, ' +
         'references.*, review.*, mailings.*, design.*, equation.*, chart.*, smartArt.*, fields.*...) plus the engine tools new_document / ' +
         'open_document / type_text / select_text / get_text / inspect_document / render_page / save_document (step id = the tool name), ' +
         'on a new document, a template or an opened file, then save. Parameters can use "$steps[N].field" for a value returned by step N ' +
-        '(0-based). With live=true the steps drive the open WordCraft app instead.',
+        '(0-based). With live=true the steps drive the open WordCraft app instead (WordCraft 0.19 and earlier; 0.20 turned agent control of the app off for now).',
       inputSchema: {
         steps: z.array(z.object({ id: z.string(), params: z.record(z.string(), z.any()).optional() })).max(2000).default([]),
         stop_on_error: z.boolean().default(true),
@@ -141,7 +141,7 @@ export function registerAdvancedTools(server: McpServer): void {
         overwrite: z.boolean().default(false),
         ...exportOptionsSchema,
         preview_page: z.number().int().min(1).optional().describe('Return an image of this page.'),
-        live: z.boolean().default(false).describe(`Drive the open WordCraft app (control port ${CONTROL_PORT}) instead of a headless engine.`),
+        live: z.boolean().default(false).describe(`Drive the open WordCraft app (control port ${CONTROL_PORT}) instead of a headless engine (WordCraft 0.19 and earlier).`),
       },
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },

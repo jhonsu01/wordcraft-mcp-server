@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.2] - 2026-12-04
+### Fixed
+- Works with WordCraft 0.20, whose engine refuses to start without `--automation-read-root` and
+  `--automation-write-root` (every tool failed with "WordCraft engine exited (code 1)"). Each job now gives its own
+  temporary folder as both roots: the files a tool reads are copied in, the files it writes are written there and moved
+  to the requested path when the command succeeds, so the engine only ever touches that folder. Results show the paths
+  as you gave them. The roots exist since WordCraft 0.6.1, so older versions keep working.
+- `live=true`: WordCraft 0.20 turned agent control of the open app off for now (storytold/wordcraft#3695). The tools
+  now say so and point to the headless way, instead of a bare "engine exited" error. WordCraft 0.19 and earlier still
+  work live.
+### Verified
+- WordCraft 0.20.1 on Windows 11 and Debian 12 (Docker): 29/29 end-to-end checks each, plus the live check.
+
 ## [1.0.1] - 2026-10-14
 ### Fixed
 - `create_document` / `edit_document`: a block's `align` no longer carries over to the blocks after it (a centred

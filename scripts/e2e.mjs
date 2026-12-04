@@ -216,7 +216,10 @@ if (process.env.E2E_LIVE) {
   const opened = await call('open_in_wordcraft', { paths: [docx], control: true });
   check(opened.body.success && opened.body.listening, `open_in_wordcraft with control on port ${opened.body.control_port}`);
   const live = await call('run_wordcraft_commands', { live: true, steps: [{ id: 'get_text' }] });
-  check(live.body.success && /Resumen/.test(JSON.stringify(live.body.results)), 'live: read the document open in the app');
+  // WordCraft 0.20 refuses --connect for now (storytold/wordcraft#3695): then the error must say so and what to do instead
+  const refused = /does not let agents drive the open app yet/.test(JSON.stringify(live.body));
+  if (refused) check(!live.body.success, 'live: WordCraft 0.20+ refuses agent control of the app, with a clear message');
+  else check(live.body.success && /Resumen/.test(JSON.stringify(live.body.results)), 'live: read the document open in the app');
 }
 
 await client.close();

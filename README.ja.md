@@ -44,7 +44,7 @@
 | --- | --- |
 | **WordCraft エンジン**（`wordcraft-cli mcp`） | WordCraft 自身のエンジン：レイアウト、スタイル、リスト、表、フィールド、参照、校閲、差し込み文書、DOCX / PDF / ODT / RTF / HTML / Markdown / LaTeX の書き出し。ジョブごとに新しく**画面なし**で起動するため、WordCraft アプリや開いている文書には一切触れません。 |
 | **MCP サーバー**（Node.js） | 11 の高レベルツール。シンプルなブロックのリスト（見出し、段落、リスト、表、画像、目次、脚注）から文書を組み立て、ブロック間でカーソルを正しい位置に保ち、出力を事前に確認します：WordCraft 単体では既存ファイルを黙って置き換えてしまいます。 |
-| **ライブアプリ**（任意） | `open_in_wordcraft control=true` はローカル専用の制御チャネル（ポート 7985）付きでアプリを起動し、`run_wordcraft_commands live=true` で操作します。終わったらアプリを閉じてください。 |
+| **ライブアプリ**（任意） | `open_in_wordcraft control=true` はローカル専用の制御チャネル（ポート 7985）付きでアプリを起動し、`run_wordcraft_commands live=true` で操作します。終わったらアプリを閉じてください。 **WordCraft 0.20 以降は、エージェントによるアプリ操作を当面無効にしています**（storytold/wordcraft#3695）。その場合 `live=true` はその旨を返し、ヘッドレスのツールで作業できます。 |
 
 ## ツール
 
@@ -98,7 +98,7 @@
 
 ## 必要なもの
 
-- `wordcraft-cli` 付きの **WordCraft**（**0.6.1** で検証）。[対応プラットフォーム](#対応プラットフォーム)を参照
+- `wordcraft-cli` 付きの **WordCraft**（**0.20.1** で検証）。[対応プラットフォーム](#対応プラットフォーム)を参照
 - Node.js ≥ 20（`.mcpb` でインストールする場合は Claude Desktop に同梱）
 
 ## インストール
@@ -177,7 +177,7 @@ npm run pack:codex  # Codex / DeepSeek Harness 用プラグイン zip
 Docker での Linux テスト（先に `wordcraft-<バージョン>-linux-x86_64.tar.gz` を展開）：
 
 ```bash
-docker run --rm -v "$PWD:/work:ro" -v "/path/to/wordcraft-0.6.1-linux-x86_64:/opt/wordcraft:ro" -e WORDCRAFT_DIR=/opt/wordcraft -w /work node:22-bookworm bash -c "apt-get update && apt-get install -y libxkbcommon0 libvulkan1 libegl1 mesa-vulkan-drivers libasound2 fontconfig && node scripts/e2e.mjs"
+docker run --rm -v "$PWD:/work:ro" -v "/path/to/wordcraft-0.20.1-linux-x86_64:/opt/wordcraft:ro" -e WORDCRAFT_DIR=/opt/wordcraft -w /work node:22-bookworm bash -c "apt-get update && apt-get install -y libxkbcommon0 libvulkan1 libegl1 mesa-vulkan-drivers libasound2 fontconfig && node scripts/e2e.mjs"
 ```
 
 ## ライセンス

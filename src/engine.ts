@@ -1,9 +1,19 @@
 import { ChildProcessWithoutNullStreams, execFile, spawn } from 'child_process';
-import { mkdtempSync, rmSync } from 'fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { createInterface } from 'readline';
 import { COMMAND_TIMEOUT_SEC, resolveInstall } from './config.js';
+import { moveFile } from './paths.js';
+
+/** Commands and engine tools whose path is a file they write (the others read theirs). */
+const WRITES = /save|export|finish|write|print/i;
+/** Parameter keys that name a file. */
+const PATH_KEY = /^(path|file|data|template|source|target|output|out)(_?path)?$/i;
+
+function isAbsoluteAny(p: string): boolean {
+  return path.isAbsolute(p) || /^[A-Za-z]:[\\/]/.test(p);
+}
 
 /** A WordCraft tool call the engine rejected (unknown command, bad parameters, file problems...). */
 export class WordCraftToolError extends Error {
@@ -72,10 +82,17 @@ export class WordCraftSession {
   readonly workDir: string;
   private queue: Promise<unknown> = Promise.resolve();
 
+  private staged = new Map<string, string>();
+  private written = new Map<string, string>();
+  private stageCount = 0;
+
   private constructor(cli: string, connect?: string, author?: string) {
-    this.workDir = mkdtempSync(path.join(os.tmpdir(), 'wcmcp-'));
+    this.workDir = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'wcmcp-')));
+    // WordCraft 0.20+ requires both roots and confines the agent's reads and writes to them. The session's own
+    // folder is both: inputs are copied in and outputs written there, then moved to where the user asked (stage()).
     // --author names who tracked changes and comments are by (headless engine only; the app uses its own user)
-    const args = connect ? ['mcp', '--connect', connect] : ['mcp', ...(author ? ['--author', author] : [])];
+    const roots = ['--automation-read-root', this.workDir, '--automation-write-root', this.workDir];
+    const args = connect ? ['mcp', ...roots, '--connect', connect] : ['mcp', ...roots, ...(author ? ['--author', author] : [])];
     this.proc = spawn(cli, args, { cwd: this.workDir, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
     running++;
     this.proc.stderr.setEncoding('utf-8');
@@ -94,6 +111,13 @@ export class WordCraftSession {
       s.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
     } catch (e) {
       s.close();
+      if (connect && /--connect is refused/.test(String((e as Error).message))) {
+        throw new Error(
+          'This WordCraft version (0.20 or later) does not let agents drive the open app yet: it turned off --connect until the app ' +
+            'confines its control channel (storytold/wordcraft#3695). Run the same steps without live=true (headless) and open the ' +
+            'result in WordCraft with open_in_wordcraft.',
+        );
+      }
       throw e;
     }
     return s;
@@ -155,8 +179,106 @@ export class WordCraftSession {
     return next;
   }
 
+  private inside(p: string): boolean {
+    const rel = path.relative(this.workDir, path.resolve(p));
+    return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+  }
+
+  /**
+   * Map the absolute file paths in a call's parameters into the session folder (the engine's only root): a file read
+   * is copied in once; a file written goes to its own staging folder and is moved to the requested path (with any
+   * sibling files the engine wrote beside it) when the call succeeds.
+   */
+  private stage(name: string, params: Record<string, unknown>): { params: Record<string, unknown>; moves: [string, string][] } {
+    const moves: [string, string][] = [];
+    const writes = WRITES.test(name);
+    const out: Record<string, unknown> = { ...params };
+    for (const [k, v] of Object.entries(params)) {
+      if (typeof v !== 'string' || !PATH_KEY.test(k) || !isAbsoluteAny(v) || this.inside(v)) continue;
+      const real = path.resolve(v);
+      const isWrite = writes || !existsSync(real);
+      if (isWrite) {
+        const dir = path.join(this.workDir, 'out', String(++this.stageCount));
+        mkdirSync(dir, { recursive: true });
+        const tmp = path.join(dir, path.basename(real));
+        moves.push([tmp, real]);
+        out[k] = tmp.replace(/\\/g, '/');
+      } else {
+        let copy = this.staged.get(real);
+        if (!copy) {
+          const dir = path.join(this.workDir, 'in', String(++this.stageCount));
+          mkdirSync(dir, { recursive: true });
+          copy = path.join(dir, path.basename(real));
+          cpSync(real, copy, { recursive: statSync(real).isDirectory() });
+          this.staged.set(real, copy);
+        }
+        out[k] = copy.replace(/\\/g, '/');
+      }
+    }
+    return { params: out, moves };
+  }
+
+  private commit(moves: [string, string][]): void {
+    for (const [tmp, dst] of moves) {
+      const dir = path.dirname(tmp);
+      if (!existsSync(dir)) continue;
+      mkdirSync(path.dirname(dst), { recursive: true });
+      for (const entry of readdirSync(dir)) {
+        const from = path.join(dir, entry);
+        const to = entry === path.basename(tmp) ? dst : path.join(path.dirname(dst), entry);
+        // the requested file replaces (callers checked overwrite); extra files never replace anything
+        if (to !== dst && existsSync(to)) continue;
+        if (statSync(from).isDirectory()) {
+          cpSync(from, to, { recursive: true });
+          rmSync(from, { recursive: true, force: true });
+        } else moveFile(from, to);
+      }
+      this.written.set(tmp.replace(/\\/g, '/'), dst);
+      // a later read of this path must see the new file, not an older copy
+      this.staged.delete(dst);
+    }
+  }
+
+  private discard(moves: [string, string][]): void {
+    for (const [tmp] of moves) rmSync(path.dirname(tmp), { recursive: true, force: true });
+  }
+
   /** Call one of the engine's MCP tools (execute, new_document, inspect_document, render_page...). */
   async call(tool: string, args: Record<string, unknown> = {}): Promise<ToolOutput> {
+    // execute's file paths are inside params; the engine tools (open_document, save_document...) take them directly
+    const inner = tool === 'execute' && args.params && typeof args.params === 'object';
+    const st = inner
+      ? this.stage(String(args.command ?? ''), args.params as Record<string, unknown>)
+      : this.stage(tool, args);
+    const sent = inner ? { ...args, params: st.params } : st.params;
+    let out: ToolOutput;
+    try {
+      out = await this.callRaw(tool, sent);
+    } catch (e) {
+      this.discard(st.moves);
+      throw e;
+    }
+    this.commit(st.moves);
+    return { ...out, value: this.unstage(out.value) };
+  }
+
+  /** Paths in a result as the user gave them, not as staged in the session folder. */
+  private unstage(v: unknown): any {
+    if (typeof v === 'string') {
+      if (!v.includes(path.basename(this.workDir))) return v;
+      const norm = v.replace(/\\/g, '/');
+      const w = this.written.get(norm);
+      if (w) return w;
+      for (const [real, copy] of this.staged) if (norm === copy.replace(/\\/g, '/')) return real;
+      const m = /[\\/](?:out|in)[\\/]\d+[\\/](.+)$/.exec(v);
+      return m ? m[1] : v;
+    }
+    if (Array.isArray(v)) return v.map((x) => this.unstage(x));
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, this.unstage(x)]));
+    return v;
+  }
+
+  private async callRaw(tool: string, args: Record<string, unknown>): Promise<ToolOutput> {
     const r = await this.rpc('tools/call', { name: tool, arguments: args });
     if (r.error) throw new WordCraftToolError(tool, r.error.message);
     const result = r.result ?? {};

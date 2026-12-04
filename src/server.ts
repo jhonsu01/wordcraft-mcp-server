@@ -29,7 +29,7 @@ export function createServer(): McpServer {
         'comments and tracked changes in existing documents; mail merge from CSV or spreadsheets; conversion between docx, doc, pdf, odt, ' +
         'rtf, html, md, tex and txt; text extraction, document info and page previews. All paths must be absolute; inputs are only read; ' +
         'files are never overwritten unless overwrite is true. The engine runs headless and never touches the WordCraft app unless ' +
-        'live=true. list_wordcraft_catalog lists the 615 engine commands and the styles; run_wordcraft_commands runs any of them.' +
+        'live=true. list_wordcraft_catalog lists the 670+ engine commands and the styles; run_wordcraft_commands runs any of them.' +
         ' ' +
         LINK_INSTRUCTIONS,
     },

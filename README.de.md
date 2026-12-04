@@ -44,7 +44,7 @@ Alle Downloads: [WordCraft-Releases](https://github.com/storytold/wordcraft/rele
 | --- | --- |
 | **WordCraft-Engine** (`wordcraft-cli mcp`) | WordCrafts eigene Engine: Seitenlayout, Formatvorlagen, Listen, Tabellen, Felder, Verweise, Überarbeitung, Sendungen und die Writer für DOCX / PDF / ODT / RTF / HTML / Markdown / LaTeX. Für jeden Auftrag frisch und **ohne Oberfläche** gestartet, sodass sie nie die WordCraft-App oder ein geöffnetes Dokument berührt. |
 | **MCP-Server** (Node.js) | 11 übergeordnete Werkzeuge. Baut Dokumente aus einer einfachen Liste von Blöcken (Überschriften, Absätze, Listen, Tabellen, Bilder, Inhaltsverzeichnis, Fußnoten), hält den Cursor zwischen den Blöcken an der richtigen Stelle und prüft jede Ausgabe vorab: WordCraft selbst würde vorhandene Dateien stillschweigend ersetzen. |
-| **Live-App** (optional) | `open_in_wordcraft control=true` startet die App mit ihrem nur lokalen Steuerkanal (Port 7985) und `run_wordcraft_commands live=true` steuert sie. Schließe die App, wenn du fertig bist. |
+| **Live-App** (optional) | `open_in_wordcraft control=true` startet die App mit ihrem nur lokalen Steuerkanal (Port 7985) und `run_wordcraft_commands live=true` steuert sie. Schließe die App, wenn du fertig bist. **WordCraft 0.20 und neuer haben die Steuerung der App durch Agenten vorerst abgeschaltet** (storytold/wordcraft#3695): Dann meldet `live=true` das, und die Werkzeuge ohne Oberfläche erledigen die Arbeit. |
 
 ## Werkzeuge
 
@@ -98,7 +98,7 @@ Alle Downloads: [WordCraft-Releases](https://github.com/storytold/wordcraft/rele
 
 ## Voraussetzungen
 
-- **WordCraft** mit `wordcraft-cli` (getestet mit **0.6.1**); siehe [Plattformen](#plattformen)
+- **WordCraft** mit `wordcraft-cli` (getestet mit **0.20.1**); siehe [Plattformen](#plattformen)
 - Node.js ≥ 20 (bei `.mcpb`-Installationen in Claude Desktop enthalten)
 
 ## Installation
@@ -177,7 +177,7 @@ npm run pack:codex  # Plugin-Zip für Codex / DeepSeek Harness
 Linux-Test in Docker (zuerst `wordcraft-<version>-linux-x86_64.tar.gz` entpacken):
 
 ```bash
-docker run --rm -v "$PWD:/work:ro" -v "/pfad/zu/wordcraft-0.6.1-linux-x86_64:/opt/wordcraft:ro" -e WORDCRAFT_DIR=/opt/wordcraft -w /work node:22-bookworm bash -c "apt-get update && apt-get install -y libxkbcommon0 libvulkan1 libegl1 mesa-vulkan-drivers libasound2 fontconfig && node scripts/e2e.mjs"
+docker run --rm -v "$PWD:/work:ro" -v "/pfad/zu/wordcraft-0.20.1-linux-x86_64:/opt/wordcraft:ro" -e WORDCRAFT_DIR=/opt/wordcraft -w /work node:22-bookworm bash -c "apt-get update && apt-get install -y libxkbcommon0 libvulkan1 libegl1 mesa-vulkan-drivers libasound2 fontconfig && node scripts/e2e.mjs"
 ```
 
 ## Lizenz
