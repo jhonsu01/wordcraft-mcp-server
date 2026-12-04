@@ -5,6 +5,7 @@
 // Writes its own synthetic image and CSV into a temp folder whose name has spaces and accents (no personal files).
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { execFileSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, statSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -130,6 +131,7 @@ const info = await call('get_document_info', { input_path: docx, include_structu
 const blocks = info.body.blocks ?? [];
 const styles = blocks.map((b) => b.style);
 check(info.body.pages >= 2 && info.body.words > 40, `info: ${info.body.pages} pages, ${info.body.words} words, title "${info.body.properties?.title}"`);
+check(info.body.pages === created.body.pages, `the saved docx reopens with the same ${created.body.pages} pages (no blank page after a page break)`);
 check(styles.filter((s) => s === 'Heading1').length === 3 && styles.includes('Heading2') && styles.includes('Title'), `headings and title styles (${[...new Set(styles)].join(',')})`);
 const table = blocks.find((b) => b.type === 'table');
 check(table?.rows === 3 && table?.cols === 3 && table.cells?.[2]?.[2] === '+15 %', 'table 3x3 with its cells (no extra row)');
@@ -205,6 +207,44 @@ const run = await call('run_wordcraft_commands', {
   output_dir: src,
 });
 check(run.body.success && run.body.completed === 4 && exists(run.body.outputs?.[0]?.path), 'run_wordcraft_commands: 4 steps + docx');
+
+// a page break near the end of a full page, before a heading: the reopened docx used to get a blank page
+const pb = await call('create_document', {
+  name: 'Salto de página', footer: 'Informe · T4', page_numbers: 'bottom',
+  blocks: [
+    { type: 'paragraph', text: 'Informe trimestral T4 2026', style: 'Title' },
+    { type: 'paragraph', text: 'Preparado con WordCraft Bridge', style: 'Subtitle' },
+    { type: 'toc', levels: 2, title: 'Contenido' },
+    { type: 'heading', text: '1. Resumen', level: 1 },
+    { type: 'paragraph', text: 'Los ingresos crecieron en todas las regiones este trimestre. La región norte lideró el crecimiento mientras el sur abrió dos tiendas nuevas. Los costos se mantuvieron dentro del presupuesto gracias a los nuevos acuerdos.' },
+    { type: 'footnote', text: 'Cifras sin auditar.' },
+    { type: 'heading', text: '1.1 Puntos clave', level: 2 },
+    { type: 'bullets', items: ['Ingresos +11 %', 'Dos tiendas nuevas en el sur', 'Costos 3 % bajo presupuesto'] },
+    { type: 'heading', text: '2. Resultados por región', level: 1 },
+    { type: 'table', rows: [['Región', 'Ingresos', 'Cambio'], ['Norte', '1.200', '+8 %'], ['Sur', '950', '+15 %'], ['Centro', '780', '+10 %']], caption: 'Ingresos por región' },
+    { type: 'paragraph', text: 'El sur muestra el mayor cambio por las tiendas nuevas.' },
+    { type: 'page_break' },
+    { type: 'heading', text: '3. Presupuesto', level: 1 },
+    { type: 'paragraph', text: 'La figura muestra el libro de presupuesto.' },
+    { type: 'image', path: chart, width: 440, caption: 'Libro de presupuesto' },
+    { type: 'heading', text: '4. Próximos pasos', level: 1 },
+    { type: 'numbered', items: ['Abrir la tercera tienda', 'Renegociar la logística', 'Revisar precios'] },
+  ],
+  formats: ['docx'],
+  output_dir: src,
+});
+const pbInfo = await call('get_document_info', { input_path: pb.body.outputs?.[0]?.path });
+check(pb.body.pages === 2 && pbInfo.body.pages === 2, `page break near the end of a page: ${pb.body.pages} pages, reopened ${pbInfo.body.pages}`);
+
+// a footer (or header) text and page numbers in the same place: both must be there (the text used to replace the number)
+const parts = (file) => JSON.parse(execFileSync(st.body.cli, ['inspect', file], { encoding: 'utf-8', maxBuffer: 64 << 20 })).parts ?? [];
+const hasArea = (ps, kind, text) => ps.some((p) => p.kind === kind && p.text.includes(text) && (p.fields ?? []).some((f) => f.code === 'PAGE'));
+const pn = await call('create_document', { name: 'Pie y número', footer: 'Pie Ñandú', page_numbers: 'bottom', blocks: [{ type: 'paragraph', text: 'Uno' }, { type: 'page_break' }, { type: 'paragraph', text: 'Dos' }], output_dir: src });
+const pnTop = await call('create_document', { name: 'Encabezado y número', header: 'Encabezado Ñandú', page_numbers: 'top', blocks: [{ type: 'paragraph', text: 'Uno' }], output_dir: src });
+check(
+  hasArea(parts(pn.body.outputs[0].path), 'footer', 'Pie Ñandú') && hasArea(parts(pnTop.body.outputs[0].path), 'header', 'Encabezado Ñandú'),
+  'footer text + page numbers bottom, header text + page numbers top',
+);
 
 // safety: no overwrite, absolute paths only
 const again = await call('create_document', { name: 'Informe trimestral', blocks: [{ type: 'paragraph', text: 'x' }], output_dir: src });

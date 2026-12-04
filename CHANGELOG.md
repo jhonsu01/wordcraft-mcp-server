@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.3] - 2026-12-04
+### Fixed
+- `create_document` / `edit_document`: with both a `footer` and `page_numbers: "bottom"` (or a `header` and
+  `page_numbers: "top"`), the page number was lost, because inserting the text replaced the area. The text now comes
+  first and the page number follows as its own centred paragraph.
+- A `page_break` gets a plain paragraph of its own. It used to go into the paragraph of the next block, often a heading
+  (keep with next), and WordCraft laid the reopened docx out with a blank page after it (2 pages when created, 3 when
+  opened again).
+### Verified
+- WordCraft 0.20.1 on Windows 11 and Debian 12 (Docker): 32/32 end-to-end checks each (new: footer text with page
+  numbers, header text with page numbers, the same page count after reopening; the last two fail on 1.0.2).
+
 ## [1.0.2] - 2026-12-04
 ### Fixed
 - Works with WordCraft 0.20, whose engine refuses to start without `--automation-read-root` and
