@@ -47,6 +47,7 @@ export function defaultDirs(platform: Platform, env: NodeJS.ProcessEnv, home = o
     const local = env['LOCALAPPDATA'] || p.join(home, 'AppData', 'Local');
     return [
       p.join(env['ProgramFiles'] || 'C:\\Program Files', 'WordCraft'),
+      p.join(env['ProgramFiles'] || 'C:\\Program Files', 'ArtCraft', 'WordCraft'),
       p.join(env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'WordCraft'),
       p.join(local, 'Programs', 'WordCraft'),
     ];
@@ -84,7 +85,8 @@ export function resolveInstall(
   if (fromEnv) {
     let d = fromEnv;
     if (/\.app\/?$/i.test(d)) d = p.join(d, 'Contents', 'MacOS');
-    else if (/\.(exe|appimage)$/i.test(d) || /(^|[\\/])(wordcraft|wordcraft-cli|WordCraft)$/.test(d)) d = p.dirname(d);
+    // an executable given instead of its folder (a macOS binary is named like the app, so only when it is no folder holding the CLI)
+    else if (/\.(exe|appimage)$/i.test(d) || (/(^|[\\/])(wordcraft|wordcraft-cli|WordCraft)$/.test(d) && !exists(p.join(d, names.cli)))) d = p.dirname(d);
     dirs.push(d, p.join(d, 'bin'));
   }
   dirs.push(...defaultDirs(platform, env, home));

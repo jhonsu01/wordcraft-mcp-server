@@ -29,7 +29,7 @@
 
 | OS | 설치할 WordCraft 패키지 | 서버가 찾는 위치(설정 불필요) | 상태 |
 | --- | --- | --- | --- |
-| **Windows** 10/11 (x64, x86, arm64) | MSI 또는 포터블 zip | `C:\Program Files\WordCraft`, `%LOCALAPPDATA%\Programs\WordCraft`, `PATH` | ✅ 검증됨 (Windows 11) |
+| **Windows** 10/11 (x64, x86, arm64) | MSI 또는 포터블 zip | `C:\Program Files\WordCraft`, `C:\Program Files\ArtCraft\WordCraft`, `%LOCALAPPDATA%\Programs\WordCraft`, `PATH` | ✅ 검증됨 (Windows 11) |
 | **Linux** (x86_64, aarch64, riscv64) | `.deb`, `.rpm` 또는 `.tar.gz` | `/usr/bin`, `/usr/local/bin`, `/opt/wordcraft/bin`, `~/.local/bin`, `PATH` | ✅ 검증됨 (Debian 12, 화면 없음) |
 | **macOS** 11+ (Apple 실리콘 및 Intel) | `.dmg`(앱) **와 함께** `wordcraft-cli-<버전>-macos-universal.zip` | `/Applications/WordCraft.app`, `/usr/local/bin`, `/opt/homebrew/bin`, `~/.local/bin`, `~/bin`, `PATH` | 🟡 지원됨, Mac에서는 아직 미검증 |
 

@@ -29,7 +29,7 @@ Sibling of [designcraft-mcp-server](https://github.com/jhonsu01/designcraft-mcp-
 
 | OS | WordCraft package to install | Where the server finds it (no setup needed) | Status |
 | --- | --- | --- | --- |
-| **Windows** 10/11 (x64, x86, arm64) | MSI or portable zip | `C:\Program Files\WordCraft`, `%LOCALAPPDATA%\Programs\WordCraft`, `PATH` | ✅ Verified (Windows 11) |
+| **Windows** 10/11 (x64, x86, arm64) | MSI or portable zip | `C:\Program Files\WordCraft`, `C:\Program Files\ArtCraft\WordCraft`, `%LOCALAPPDATA%\Programs\WordCraft`, `PATH` | ✅ Verified (Windows 11) |
 | **Linux** (x86_64, aarch64, riscv64) | `.deb`, `.rpm` or `.tar.gz` | `/usr/bin`, `/usr/local/bin`, `/opt/wordcraft/bin`, `~/.local/bin`, `PATH` | ✅ Verified (Debian 12, headless) |
 | **macOS** 11+ (Apple silicon and Intel) | `.dmg` (the app) **plus** `wordcraft-cli-<version>-macos-universal.zip` | `/Applications/WordCraft.app`, `/usr/local/bin`, `/opt/homebrew/bin`, `~/.local/bin`, `~/bin`, `PATH` | 🟡 Supported, not yet tested on a Mac |
 
