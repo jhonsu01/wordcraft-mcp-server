@@ -83,6 +83,13 @@ export class WordCraftSession {
   private queue: Promise<unknown> = Promise.resolve();
 
   private staged = new Map<string, string>();
+  /** Raw engine commands (run_wordcraft_commands): writes onto existing files need `overwrite`, folders are not inputs.
+   *  The other tools check their own targets before they save. */
+  guard = false;
+  /** Whether a raw save or export may replace a file that already exists (the tool's `overwrite`). */
+  overwrite = false;
+  /** Files this session wrote: later saves in the same job may replace them. */
+  private created = new Set<string>();
   private written = new Map<string, string>();
   private stageCount = 0;
 
@@ -196,6 +203,7 @@ export class WordCraftSession {
     for (const [k, v] of Object.entries(params)) {
       if (typeof v !== 'string' || !PATH_KEY.test(k) || !isAbsoluteAny(v) || this.inside(v)) continue;
       const real = path.resolve(v);
+      if (this.guard && writes && existsSync(real) && !this.overwrite && !this.created.has(real)) throw new Error(`${v} already exists. Pass overwrite: true to replace it.`);
       const isWrite = writes || !existsSync(real);
       if (isWrite) {
         const dir = path.join(this.workDir, 'out', String(++this.stageCount));
@@ -204,6 +212,7 @@ export class WordCraftSession {
         moves.push([tmp, real]);
         out[k] = tmp.replace(/\\/g, '/');
       } else {
+        if (this.guard && statSync(real).isDirectory()) throw new Error(`${v} is a folder; engine commands take files.`);
         let copy = this.staged.get(real);
         if (!copy) {
           const dir = path.join(this.workDir, 'in', String(++this.stageCount));
@@ -233,6 +242,7 @@ export class WordCraftSession {
           rmSync(from, { recursive: true, force: true });
         } else moveFile(from, to);
       }
+      this.created.add(dst);
       this.written.set(tmp.replace(/\\/g, '/'), dst);
       // a later read of this path must see the new file, not an older copy
       this.staged.delete(dst);

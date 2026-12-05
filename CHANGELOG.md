@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.5] - 2026-12-05
+### Fixed
+- `run_wordcraft_commands`: a save, export or print command aimed at a file that already exists is refused unless `overwrite: true` (files written earlier in the same job can still be saved again). Folders are refused as command inputs. The other tools already checked their own targets.
+### Verified
+- WordCraft 0.20.1 on Windows 11 and Debian 12 (Docker): 35/35 end-to-end checks each; 18 unit tests.
+
 ## [1.0.4] - 2026-12-05
 ### Fixed
 - `WORDCRAFT_DIR` naming a folder called like the app (e.g. `D:\Tools\WordCraft`) was taken for the macOS executable and

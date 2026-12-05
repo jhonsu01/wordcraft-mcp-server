@@ -169,7 +169,7 @@ claude mcp add wordcraft -- node "$PWD/dist/bundle.cjs"
 ```bash
 npm run build       # TypeScript + 단일 파일 번들(dist/bundle.cjs)
 npm test            # 단위 테스트(Windows, macOS, Linux 경로 처리)
-npm run test:e2e    # 실제 MCP stdio로 32개 엔드투엔드 검사(`E2E_LIVE=1`이면 34개, 합성 이미지와 CSV)
+npm run test:e2e    # 실제 MCP stdio로 35개 엔드투엔드 검사(`E2E_LIVE=1`이면 37개, 합성 이미지와 CSV)
 npm run pack:mcpb   # wordcraft-mcp-server.mcpb
 npm run pack:codex  # Codex / DeepSeek Harness 플러그인 zip
 ```

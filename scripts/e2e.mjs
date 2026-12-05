@@ -6,7 +6,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { execFileSync } from 'child_process';
-import { existsSync, mkdirSync, mkdtempSync, statSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { fileURLToPath } from 'url';
@@ -261,6 +261,17 @@ if (process.env.E2E_LIVE) {
   if (refused) check(!live.body.success, 'live: WordCraft 0.20+ refuses agent control of the app, with a clear message');
   else check(live.body.success && /Resumen/.test(JSON.stringify(live.body.results)), 'live: read the document open in the app');
 }
+
+// a raw save onto an existing file needs overwrite; folders are refused as command inputs
+const victim = join(out, 'existente.docx');
+writeFileSync(victim, 'keep me');
+const rawSteps = [{ id: 'type_text', params: { text: 'Hola' } }, { id: 'save_document', params: { path: victim } }];
+const raw = await call('run_wordcraft_commands', { steps: rawSteps });
+check(!raw.body.success && /already exists/.test(JSON.stringify(raw.body)) && readFileSync(victim, 'utf8') === 'keep me', 'raw save onto an existing file refused without overwrite');
+const raw2 = await call('run_wordcraft_commands', { steps: rawSteps, overwrite: true });
+check(raw2.body.success && readFileSync(victim, 'utf8') !== 'keep me', 'raw save replaces it with overwrite: true');
+const rawDir = await call('run_wordcraft_commands', { steps: [{ id: 'open_document', params: { path: out } }] });
+check(!rawDir.body.success && /folder/.test(JSON.stringify(rawDir.body)), 'folders refused as command inputs');
 
 await client.close();
 console.log(failures === 0 ? `\nALL OK (${out})` : `\n${failures} FAILED (${out})`);

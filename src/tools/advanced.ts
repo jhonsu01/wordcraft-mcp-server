@@ -152,6 +152,8 @@ export function registerAdvancedTools(server: McpServer): void {
         if (args.formats?.length && (!dir || !path.isAbsolute(dir))) throw new Error('Saving needs an absolute output_dir or output_path.');
         return await withSession(
           async (s: WordCraftSession) => {
+            s.guard = true;
+            s.overwrite = args.overwrite;
             if (args.open_path) {
               const [file] = collectInputs([args.open_path]);
               await s.json('open_document', { path: file });
